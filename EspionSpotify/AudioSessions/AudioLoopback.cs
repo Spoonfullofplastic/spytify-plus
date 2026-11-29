@@ -16,9 +16,10 @@ namespace EspionSpotify.AudioSessions
         private readonly BufferedWaveProvider _bufferedWaveProvider;
         private readonly WasapiLoopbackCapture _waveIn;
         private readonly WaveOut _waveOut;
-        
+
         private CancellationTokenSource _cancellationTokenSource;
-        
+        private readonly object _runLock = new object();
+
         public bool Running { get; set; }
 
         public AudioLoopback(MMDevice currentEndpointDevice, MMDevice defaultEndpointDevice)
@@ -40,21 +41,32 @@ namespace EspionSpotify.AudioSessions
         public async Task Run(CancellationTokenSource cancellationTokenSource)
         {
             if (!_canDo) return;
-            
-            _cancellationTokenSource = cancellationTokenSource;
-            Running = true;
 
-            _waveIn.StartRecording();
-            _waveOut.Init(_bufferedWaveProvider);
-            
-            _waveOut.Play();
-            
+            // Atomically claim the loopback so two near-simultaneous callers (the persistent
+            // Spotify-cable service tick and the recording session) can't double-start capture and
+            // produce doubled audio. If it is already running, just hand over the token and return.
+            lock (_runLock)
+            {
+                if (Running)
+                {
+                    _cancellationTokenSource = cancellationTokenSource;
+                    return;
+                }
+
+                _cancellationTokenSource = cancellationTokenSource;
+                Running = true;
+
+                _waveIn.StartRecording();
+                _waveOut.Init(_bufferedWaveProvider);
+                _waveOut.Play();
+            }
+
             while (Running)
             {
                 if (_cancellationTokenSource.IsCancellationRequested) return;
                 await Task.Delay(100);
             }
-            
+
             _waveOut.Stop();
             _waveIn.StopRecording();
         }

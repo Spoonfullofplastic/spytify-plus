@@ -44,6 +44,7 @@ namespace EspionSpotify.Wpf
         private bool _loading;
         private System.Windows.Forms.NotifyIcon _tray;
         private bool _forceClose; // set when the tray's Exit is chosen, to bypass close-to-tray
+        private SpotifyCableService _cableService; // persistent "Spotify lives on the secondary cable"
 
         public MainWindow()
         {
@@ -54,6 +55,7 @@ namespace EspionSpotify.Wpf
             EnsureDefaults();
 
             _audioSession = new MainAudioSession(Settings.Default.app_selected_audio_device_id);
+            _cableService = new SpotifyCableService(_audioSession);
 
             BuildResourceManager();
 
@@ -140,6 +142,9 @@ namespace EspionSpotify.Wpf
                 // a capture/listener thread can outlive the window and leave a ghost process that keeps
                 // the callback port bound, so the next launch's "Connect to Spotify" hangs forever.
                 try { (ExternalAPI.Instance as IDisposable)?.Dispose(); } catch { /* ignored */ }
+                // Dispose the cable service first so it reverts Spotify to the default endpoint,
+                // then dispose the audio session itself.
+                try { _cableService?.Dispose(); } catch { /* ignored */ }
                 try { (_audioSession as IDisposable)?.Dispose(); } catch { /* ignored */ }
 
                 // Backstop: force a clean process exit so no stray foreground thread can keep us alive.
@@ -644,7 +649,18 @@ namespace EspionSpotify.Wpf
         public bool MinimizeToTray { get => _userSettings.MinimizeToSystemTrayEnabled; set => SetToggle(value, v => { _userSettings.MinimizeToSystemTrayEnabled = v; Settings.Default.settings_minimize_to_system_tray_enabled = v; }); }
 
         // --- Advanced: Spy ---
-        public bool ListenToPlayback { get => _userSettings.ListenToSpotifyPlaybackEnabled; set => SetToggle(value, v => { _userSettings.ListenToSpotifyPlaybackEnabled = v; Settings.Default.advanced_watcher_listen_to_spotify_playback_enabled = v; }); }
+        public bool ListenToPlayback
+        {
+            get => _userSettings.ListenToSpotifyPlaybackEnabled;
+            set => SetToggle(value, v =>
+            {
+                _userSettings.ListenToSpotifyPlaybackEnabled = v;
+                Settings.Default.advanced_watcher_listen_to_spotify_playback_enabled = v;
+                // Keep Spotify on the secondary cable (looped back to the default device) for as
+                // long as this is on, independent of the recording lifecycle.
+                _cableService?.SetEnabled(v);
+            });
+        }
         public bool ForceSkip { get => _userSettings.ForceSpotifyToSkipEnabled; set => SetToggle(value, v => { _userSettings.ForceSpotifyToSkipEnabled = v; Settings.Default.advanced_watcher_force_spotify_to_skip = v; }); }
         public bool RecordEverything
         {
@@ -912,6 +928,9 @@ namespace EspionSpotify.Wpf
 
             _loading = false;
             UpdateTemplatePreview();
+
+            // Restore the persistent "Spotify lives on the secondary cable" mode if it was on.
+            _cableService?.SetEnabled(_userSettings.ListenToSpotifyPlaybackEnabled);
 
             // refresh toggle-backed properties (they read straight from _userSettings/Settings)
             foreach (var p in new[]

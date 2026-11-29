@@ -86,14 +86,75 @@ namespace EspionSpotify.AudioSessions
 
             if (canRedirectPlayback)
             {
-                Task.Run(() => _audioLoopback.Run(_cancellationTokenSource));
+                // The recording session claims the loopback for its lifetime (starting one only if
+                // it isn't already running, e.g. from the persistent Spotify-cable service).
+                _sessionOwnsLoopback = true;
+                if (!_audioLoopback.Running)
+                    Task.Run(() => _audioLoopback.Run(_cancellationTokenSource));
             }
         }
 
         public void UnrouteSpotifyAudioSessions()
         {
+            // Release the recording session's claim on the loopback. It only actually stops if the
+            // persistent Spotify-cable service is not still holding it (in which case Spotify keeps
+            // living on the secondary endpoint and the service re-pins it on the next tick).
+            var serviceStillActive = _persistentOwnsLoopback;
+            _sessionOwnsLoopback = false;
+            if (!serviceStillActive) _audioLoopback.Running = false;
+
+            // Only clear the per-app endpoint when nothing else is pinning Spotify to the endpoint;
+            // otherwise the service will just re-pin it on its next tick anyway.
+            if (!serviceStillActive) _audioRouter.ResetDefaultEndpoints();
+        }
+
+        // --- Persistent "Spotify lives on the secondary cable" mode -------------------------------
+        // The loopback can be owned by up to two components at once: the recording session
+        // (_sessionOwnsLoopback) and the persistent Spotify-cable service (_persistentOwnsLoopback).
+        // It keeps running while any owner holds it, and stops only when the last owner releases it.
+        // This lets Spotify stay on the secondary endpoint (looped back to the default device) for as
+        // long as the user wants, independently of whether a recording is in progress.
+        private readonly CancellationTokenSource _persistentLoopbackTokenSource = new CancellationTokenSource();
+        private bool _persistentOwnsLoopback;
+        private bool _sessionOwnsLoopback;
+
+        public bool PersistentLoopbackOwnedByService => _persistentOwnsLoopback;
+
+        /// <summary>
+        /// Idempotently keeps all Spotify processes routed to the endpoint and the cable->default
+        /// loopback playing. Intended to be called periodically by the persistent Spotify-cable
+        /// service; a no-op once the loopback is already running.
+        /// </summary>
+        public void EnsurePlaybackLoopback()
+        {
+            if (AudioMMDevicesManager?.AudioEndPointDevice == null) return;
+            try
+            {
+                SetSpotifyProcesses();
+                RouteSpotifyAudioSessions(canRedirectPlayback: false);
+                _persistentOwnsLoopback = true;
+                if (!_audioLoopback.Running)
+                    Task.Run(() => _audioLoopback.Run(_persistentLoopbackTokenSource));
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Releases the service's claim on the loopback and, if no one else is holding it, stops it
+        /// and clears Spotify's per-app endpoint so Spotify snaps back to the Windows default endpoint.
+        /// </summary>
+        public void StopPersistentLoopback()
+        {
+            _persistentOwnsLoopback = false;
+            if (!_sessionOwnsLoopback)
+            {
+                _audioLoopback.Running = false;
+                try { _persistentLoopbackTokenSource.Cancel(); } catch { /* ignored */ }
+            }
             _audioRouter.ResetDefaultEndpoints();
-            _audioLoopback.Running = false;
         }
 
         public void SetAudioDeviceVolume(int volume)

@@ -14,6 +14,11 @@ namespace EspionSpotify.AudioSessions
         void UnrouteSpotifyAudioSessions();
         ICollection<AudioSessionControl> SpotifyAudioSessionControls { get; }
 
+        // Persistent "Spotify lives on the secondary cable" mode (see MainAudioSession).
+        void EnsurePlaybackLoopback();
+        void StopPersistentLoopback();
+        bool PersistentLoopbackOwnedByService { get; }
+
         int AudioDeviceVolume { get; }
         bool IsAudioEndPointDeviceIndexAvailable { get; }
         void ClearSpotifyAudioSessionControls();
