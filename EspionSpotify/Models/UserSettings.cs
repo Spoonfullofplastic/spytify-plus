@@ -11,6 +11,10 @@ namespace EspionSpotify.Models
         public int MinimumRecordedLengthSeconds { get; set; }
         public bool VerifyRecordingLength { get; set; }
         public bool AnalyzeRecordings { get; set; }
+        // When on, a capture whose source is a lossy stream (not full-band lossless) is encoded to a
+        // matching lossy format (MP3 at the detected bitrate) instead of being re-boxed in a lossless
+        // container, and its [FLAC] folder label / extension are renamed to the real format.
+        public bool PreserveLossySources { get; set; }
         public bool GroupByFoldersEnabled { get; set; }
         public string TrackTitleSeparator { get; set; } = " ";
 

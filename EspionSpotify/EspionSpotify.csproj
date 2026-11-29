@@ -250,6 +250,7 @@
     <Compile Include="Native\FileManager.cs" />
     <Compile Include="Native\NaturalFileNameComparer.cs" />
     <Compile Include="Native\PathTemplate.cs" />
+    <Compile Include="Native\SourceQualityDetector.cs" />
     <Compile Include="IFrmEspionSpotify.cs" />
     <Compile Include="Native\Models\IProcess.cs" />
     <Compile Include="Native\IProcessManager.cs" />

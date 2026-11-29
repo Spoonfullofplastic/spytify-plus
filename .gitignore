@@ -231,3 +231,4 @@ docs/*
 !docs/*.md
 !docs/screenshots/
 !docs/logo-full.svg
+nuget.exe

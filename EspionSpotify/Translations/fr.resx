@@ -169,6 +169,14 @@
     <value>Format audio</value>
     <comment>interface</comment>
   </data>
+  <data name="lblPreserveLossySources" xml:space="preserve">
+    <value>Ne pas transcoder les sources lossy</value>
+    <comment>interface</comment>
+  </data>
+  <data name="tipPreserveLossySources" xml:space="preserve">
+    <value>Si une source est détectée lossy (ex. AAC ~320 kbps), encodez-la en MP3 au bitrate choisi au lieu de créer un faux FLAC (conteneur lossless autour d'audio déjà compressé). Le dossier et l'extension reflètent le format réel.</value>
+    <comment>interface</comment>
+  </data>
   <data name="lblLanguage" xml:space="preserve">
     <value>Choisir la langue</value>
     <comment>interface</comment>

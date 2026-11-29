@@ -11,6 +11,9 @@
     <Setting Name="settings_media_audio_format" Type="System.Int32" Scope="User">
       <Value Profile="(Default)">3</Value>
     </Setting>
+    <Setting Name="settings_media_preserve_lossy_sources" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
     <Setting Name="settings_media_minimum_recorded_length_in_seconds" Type="System.Int32" Scope="User">
       <Value Profile="(Default)">30</Value>
     </Setting>

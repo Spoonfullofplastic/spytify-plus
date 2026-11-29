@@ -169,6 +169,14 @@
     <value>Audio Format</value>
     <comment>interface</comment>
   </data>
+  <data name="lblPreserveLossySources" xml:space="preserve">
+    <value>Don't fake-FLAC lossy sources</value>
+    <comment>interface</comment>
+  </data>
+  <data name="tipPreserveLossySources" xml:space="preserve">
+    <value>When a track is streamed in a lossy format, keep it lossy: encode to MP3 at the source's quality and name its folder by the real format, instead of re-boxing it in a bigger FLAC file.</value>
+    <comment>interface</comment>
+  </data>
   <data name="lblLanguage" xml:space="preserve">
     <value>Choose Language</value>
     <comment>interface</comment>

@@ -6,6 +6,7 @@ using System.IO;
 using System.IO.Abstractions;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using EspionSpotify.API;
@@ -93,6 +94,16 @@ namespace EspionSpotify
 
         private async Task ProcessJobAsync(EncodeJob job)
         {
+            // "Don't fake FLAC": when the user keeps lossy sources as-is, inspect the raw capture's
+            // spectrum. A genuine lossless stream reaches Nyquist; a lossy stream (AAC/OGG at any
+            // bitrate) has a brick-wall low-pass cliff below it. If lossy, re-encode to MP3 at the
+            // source's own bitrate instead of wrapping the lossy audio in a much larger lossless
+            // container, and relabel the output so the folder/file reflect the real format. This must
+            // run now, while the raw WAV still exists and before the temp file is named, and it
+            // reassigns job.UserSettings to a per-job copy so the shared recorder settings are never
+            // mutated and the whole pipeline (encode, tags, folder, extension) uses the effective format.
+            ApplyLossySourcePreservation(job);
+
             var fileManager = new FileManager(job.UserSettings, job.Track, _fileSystem);
 
             // Backfill metadata up front (before encoding) so the embedded FLAC tags, the output
@@ -198,6 +209,58 @@ namespace EspionSpotify
 
         private Task SaveCoverFileAsync(OutputFile outputFile, Track track) =>
             SaveCoverFilesAsync(_fileSystem, outputFile, track);
+
+        // Implements the "Don't fake FLAC" option. Only relevant when the user records in FLAC and
+        // has turned the option on. Inspects the raw capture and, when it is a lossy source, swaps
+        // the effective output format to MP3 at the source's own bitrate (so the re-encode can't add
+        // quality, only remove the empty lossless wrapper) and rewrites the format tag in the folder
+        // template (e.g. "[FLAC]" -> "[MP3 320kb]") to match the real content. A shallow per-job copy
+        // of the settings is used so the shared recorder snapshot is left untouched. When the source
+        // is lossless (or cannot be analyzed) the job is left exactly as configured.
+        private void ApplyLossySourcePreservation(EncodeJob job)
+        {
+            var original = job.UserSettings;
+            if (!original.PreserveLossySources || original.MediaFormat != MediaFormat.Flac) return;
+
+            var source = SourceQualityDetector.Detect(job.TempOriginalFile);
+            if (source.Unknown || !source.IsLossy) return; // lossless or indeterminate -> keep FLAC
+
+            var kbps = source.EstimatedKbps ?? 320;
+            var effective = new UserSettings();
+            original.CopyAllTo(effective); // shallow copy; reference props are shared read-only
+            effective.MediaFormat = MediaFormat.Mp3;
+            effective.Bitrate = BitrateFromKbps(kbps);
+            effective.FolderTemplate = ReformatFolderLabel(original.FolderTemplate, kbps);
+            job.UserSettings = effective;
+
+            Console.WriteLine($"Lossy source preserved as MP3 {kbps}kb (spectral cutoff {source.CutoffHz:0} Hz): {job.Track}");
+        }
+
+        // Maps the estimated source bitrate onto the nearest supported MP3 bitrate (keeps output at or
+        // below the source so we never "upgrade" quality we don't have).
+        private static Bitrate BitrateFromKbps(int kbps)
+        {
+            if (kbps <= 128) return Bitrate.Kbps128;
+            if (kbps <= 160) return Bitrate.Kbps160;
+            if (kbps <= 256) return Bitrate.Kbps256;
+            return Bitrate.Kbps320;
+        }
+
+        // Rewrites the format marker in the folder template to reflect the actual content, matching the
+        // library's "[<CODEC> <kbps>kb]" convention. Handles the literal "[FLAC]" tag, a bare "FLAC"
+        // token, or no tag at all (appends one). Only runs on templates that reference FLAC.
+        private static string ReformatFolderLabel(string folderTemplate, int kbps)
+        {
+            if (string.IsNullOrWhiteSpace(folderTemplate)) return folderTemplate;
+            var replacement = $"MP3 {kbps}kb";
+
+            if (folderTemplate.IndexOf("[FLAC]", StringComparison.OrdinalIgnoreCase) >= 0)
+                return Regex.Replace(folderTemplate, @"\[FLAC\]", $"[{replacement}]", RegexOptions.IgnoreCase);
+            if (folderTemplate.IndexOf("FLAC", StringComparison.OrdinalIgnoreCase) >= 0)
+                return Regex.Replace(folderTemplate, "\bFLAC\b", replacement, RegexOptions.IgnoreCase);
+
+            return folderTemplate + $" [{replacement}]";
+        }
 
         // Backfills missing album metadata (album name, year, track position, cover art) by
         // searching Spotify by the track's own title + artist. Plays back the background

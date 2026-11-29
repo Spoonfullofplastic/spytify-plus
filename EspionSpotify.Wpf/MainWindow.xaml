@@ -358,6 +358,8 @@
                                           DisplayMemberPath="Value" SelectedValue="{Binding SelectedFormat, Mode=TwoWay}"
                                           Width="200" />
                             </StackPanel>
+                            <ui:ToggleSwitch Header="{l:Tr lblPreserveLossySources}" IsOn="{Binding PreserveLossySources, Mode=TwoWay}"
+                                             ToolTip="{l:Tr tipPreserveLossySources}" Margin="0,2,0,0" />
                             <StackPanel Style="{StaticResource Row}"
                                         Visibility="{Binding BitrateVisible, Converter={StaticResource BoolToVis}}">
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Tr lblBitRate}" />

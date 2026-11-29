@@ -61,6 +61,18 @@ namespace EspionSpotify.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool settings_media_preserve_lossy_sources {
+            get {
+                return ((bool)(this["settings_media_preserve_lossy_sources"]));
+            }
+            set {
+                this["settings_media_preserve_lossy_sources"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("30")]
         public int settings_media_minimum_recorded_length_in_seconds {
             get {

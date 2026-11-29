@@ -396,6 +396,19 @@ namespace EspionSpotify.Wpf
         private bool _bitrateVisible = true;
         public bool BitrateVisible { get => _bitrateVisible; set => Set(ref _bitrateVisible, value); }
 
+        // When a capture is detected to be a lossy source (e.g. ~320 kbps AAC), don't re-box it as
+        // a "fake FLAC" (a lossless container around already-compressed audio). Instead, encode it
+        // to MP3 at the chosen bitrate and label the folder/extension with the real format.
+        public bool PreserveLossySources
+        {
+            get => _userSettings.PreserveLossySources;
+            set => SetToggle(value, v =>
+            {
+                _userSettings.PreserveLossySources = v;
+                Settings.Default.settings_media_preserve_lossy_sources = v;
+            });
+        }
+
         public List<KeyValuePair<Bitrate, string>> Bitrates { get; private set; }
 
         private Bitrate _selectedBitrate = Bitrate.Kbps320;
@@ -834,6 +847,7 @@ namespace EspionSpotify.Wpf
 
             MinLengthSeconds = Settings.Default.settings_media_minimum_recorded_length_in_seconds;
             _userSettings.MinimumRecordedLengthSeconds = MinLengthSeconds;
+            _userSettings.PreserveLossySources = Settings.Default.settings_media_preserve_lossy_sources;
 
             // devices
             Devices = _audioSession.AudioMMDevicesManager.AudioEndPointDeviceNames;
@@ -910,6 +924,7 @@ namespace EspionSpotify.Wpf
                 nameof(CounterToMediaTag), nameof(ExtraTitleToSubtitle), nameof(UpdateId3Tags),
                 nameof(WriteExtendedTags), nameof(SaveCoverFile), nameof(ExportPlaylist),
                 nameof(CoverArtSizeIndex), nameof(CoverArtSizeDisplay), nameof(PlaylistAsAlbum),
+                nameof(PreserveLossySources),
                 nameof(PathTemplateEnabled), nameof(TemplateFieldsVisible), nameof(ClassicNamingEnabled),
                 nameof(FolderTemplate), nameof(FileTemplate), nameof(SpotifyApiConfigured), nameof(SpotifyOptionsVisible)
             }) OnPropertyChanged(p);
