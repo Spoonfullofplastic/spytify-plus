@@ -95,6 +95,12 @@ namespace EspionSpotify
         {
             var fileManager = new FileManager(job.UserSettings, job.Track, _fileSystem);
 
+            // Backfill metadata up front (before encoding) so the embedded FLAC tags, the output
+            // folder, the file name, the cover and the playlist all use the resolved album — not
+            // the "Untitled" placeholder the watcher leaves behind when a fast skip beats the
+            // 1s-delayed background fetch. No-op when metadata is already resolved.
+            await BackfillMetadataIfMissingAsync(job).ConfigureAwait(false);
+
             var tempEncodeFile = fileManager.GetTempFile();
             if (job.UserSettings.MediaFormat == MediaFormat.Opus)
                 tempEncodeFile = Path.ChangeExtension(tempEncodeFile, ".opus");
@@ -123,7 +129,7 @@ namespace EspionSpotify
             // Encode succeeded, the raw WAV is no longer needed.
             fileManager.DeleteFile(job.TempOriginalFile);
 
-            var outputFile = fileManager.GetOutputFileAndInitDirectories();
+            var outputFile = fileManager.GetOutputFile();
 
             if (job.CountSeconds < job.UserSettings.MinimumRecordedLengthSeconds)
             {
@@ -146,6 +152,10 @@ namespace EspionSpotify
 
             try
             {
+                // Only create the output folder tree when the capture is confirmed keepable (not too
+                // short, not truncated), so a discarded recording never leaves an empty
+                // "Artist\Album" folder behind.
+                fileManager.InitOutputDirectories(outputFile);
                 fileManager.RenameFile(tempEncodeFile, outputFile.ToMediaFilePath());
             }
             catch (Exception ex)
@@ -188,6 +198,33 @@ namespace EspionSpotify
 
         private Task SaveCoverFileAsync(OutputFile outputFile, Track track) =>
             SaveCoverFilesAsync(_fileSystem, outputFile, track);
+
+        // Backfills missing album metadata (album name, year, track position, cover art) by
+        // searching Spotify by the track's own title + artist. Plays back the background
+        // "UpdateTrack" fetch that the watcher fires 1 s after a track starts: if the user skips
+        // before that fetch resolves, the playback has already moved to the next song and the
+        // lookup 404s, leaving an "Untitled" placeholder (no album, no cover, no track number).
+        // A title+artist search is playback-independent, so it still resolves the album.
+        // No-op when metadata is already resolved or the API is not Spotify.
+        private static async Task BackfillMetadataIfMissingAsync(EncodeJob job)
+        {
+            var track = job.Track;
+            if (!string.IsNullOrEmpty(track.Album) || !string.IsNullOrEmpty(track.AlbumArtUrl))
+                return; // metadata already resolved
+            if (string.IsNullOrEmpty(track.Title)) return; // nothing to search with
+
+            var api = ExternalAPI.Instance as API.SpotifyAPI;
+            if (api == null) return; // not using the Spotify API (LastFM/None have their own path)
+
+            try
+            {
+                await api.BackfillTrackBySearchAsync(track).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Best-effort: a failed backfill leaves the track as-is (same as before).
+            }
+        }
 
         // Saves the album art next to the track, once per album folder. Writes both "cover.jpg"
         // (the cross-player convention read by VLC, foobar, MusicBee, Kodi) and "Folder.jpg"
@@ -265,7 +302,7 @@ namespace EspionSpotify
                 var playlistName = string.IsNullOrWhiteSpace(outputFile.FoldersPath)
                     ? Constants.SPYTIFY
                     : _fileSystem.Path.GetFileName(dir.TrimEnd('\\'));
-                var m3uPath = _fileSystem.Path.Combine(dir, playlistName + ".m3u8");
+                var m3uPath = _fileSystem.Path.Combine(dir, playlistName + ".m3u");
 
                 var seconds = job.Track.Length ?? job.CountSeconds;
                 var extinf = BuildM3uExtInf(job.Track, seconds);

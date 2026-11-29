@@ -51,6 +51,13 @@ namespace EspionSpotify.Native
             var resolved = Resolve(template, track, userSettings)
                 .Replace('/', ' ')
                 .Replace('\\', ' ');
+
+            // When a numeric token (trackpad / track / track2) resolves empty (no album position
+            // known), a template like "{trackpad}. {title}" leaves a leading ". " that Windows
+            // treats as a hidden-file marker. Drop the orphaned dot+separator so the filename
+            // starts with the title instead.
+            resolved = Regex.Replace(resolved, @"^\s*\.{1,2}\s*", "");
+
             resolved = WhitespacePattern.Replace(resolved, " ").Trim();
 
             return FileManager.GetCleanFileFolder(Normalize.RemoveDiacritics(resolved), -1);

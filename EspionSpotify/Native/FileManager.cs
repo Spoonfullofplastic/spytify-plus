@@ -62,27 +62,35 @@ namespace EspionSpotify.Native
 
         public OutputFile GetOutputFileAndInitDirectories()
         {
+            var outputFile = GetOutputFile();
+            InitOutputDirectories(outputFile);
+            return outputFile;
+        }
+
+        // Resolves the final output folder + file name WITHOUT creating any directories. The encode
+        // path uses this so a capture that gets discarded (too short / truncated / skipped) never
+        // leaves an empty "Artist\Album" folder behind: the folder is only created (by
+        // InitOutputDirectories) at the moment we're certain the file will be kept.
+        public OutputFile GetOutputFile()
+        {
             string foldersPath;
             string mediaFile;
 
             if (UsesTemplate(_track, _userSettings))
             {
                 foldersPath = PathTemplate.ResolveFolders(_userSettings.FolderTemplate, _track, _userSettings);
-                CreateTemplateDirectories(foldersPath);
                 mediaFile = PathTemplate.ResolveFileName(_userSettings.FileTemplate, _track, _userSettings)
                     .ToMaxLength(GetTemplateFileMaxLength(foldersPath));
             }
             else if (_track.IsPlaylistAlbum)
             {
                 foldersPath = PathTemplate.ResolveFolders(PLAYLIST_ALBUM_FOLDER_TEMPLATE, _track, _userSettings);
-                CreateTemplateDirectories(foldersPath);
                 mediaFile = PathTemplate.ResolveFileName(PLAYLIST_ALBUM_FILE_TEMPLATE, _track, _userSettings)
                     .ToMaxLength(GetTemplateFileMaxLength(foldersPath));
             }
             else
             {
                 var (artistDirectory, albumDirectory) = GetFolderPath(_track, _userSettings);
-                CreateDirectories(_userSettings, artistDirectory, albumDirectory);
                 var (fileMaxLength, _) = GetFileMaxLength(_track, _userSettings);
                 foldersPath = ConcatPaths(artistDirectory, albumDirectory);
                 mediaFile = GenerateFileName(_track, _userSettings, _now).ToMaxLength(fileMaxLength);
@@ -104,6 +112,22 @@ namespace EspionSpotify.Native
                     return outputFile;
                 default:
                     return outputFile;
+            }
+        }
+
+        // Creates the directory tree for a resolved OutputFile. Idempotent (existing dirs are
+        // left alone). Called only right before a file is written/kept, so no folder is ever
+        // created for a recording that ultimately gets thrown away.
+        public void InitOutputDirectories(OutputFile outputFile)
+        {
+            if (UsesTemplate(_track, _userSettings) || _track.IsPlaylistAlbum)
+            {
+                CreateTemplateDirectories(outputFile.FoldersPath);
+            }
+            else
+            {
+                var (artistDirectory, albumDirectory) = GetFolderPath(_track, _userSettings);
+                CreateDirectories(_userSettings, artistDirectory, albumDirectory);
             }
         }
 
@@ -141,12 +165,52 @@ namespace EspionSpotify.Native
                 var hasFolders = !GoesAtRoot(_userSettings.GroupByFoldersEnabled, _track.IsUnknown)
                                  || UsesTemplate(_track, _userSettings)
                                  || _track.IsPlaylistAlbum;
+                // Only sweep output folders when a real capture file (not the temp WAV) was removed,
+                // so a discarded recording doesn't leave an empty "Artist\Album" pair behind.
                 if (hasFolders && Path.GetExtension(currentFile).ToLowerInvariant() != ".tmp")
-                    DeleteFileFolder(currentFile);
+                    CleanUpEmptyOutputFolders(currentFile);
             }
             catch (Exception ex)
             {
                 Console.WriteLine(ex.Message);
+            }
+        }
+
+        // After a file is removed, walk up from its folder and delete every ancestor that is now
+        // empty, stopping at the first non-empty directory or the output root. Deleting one track
+        // therefore clears out the album folder it orphaned, and then the artist folder if that too
+        // is empty — without ever touching a sibling album or the output root itself. This is what
+        // makes a skipped/truncated capture leave no empty "Artist\Album" directories behind.
+        public void CleanUpEmptyOutputFolders(string currentFile)
+        {
+            var root = (_userSettings.OutputPath ?? "").TrimEnd('\\');
+            if (string.IsNullOrEmpty(root)) return;
+
+            var dir = _fileSystem.Path.GetDirectoryName(currentFile);
+            while (!string.IsNullOrEmpty(dir))
+            {
+                var trimmed = dir.TrimEnd('\\');
+                if (string.Equals(trimmed, root, StringComparison.OrdinalIgnoreCase)) break;
+
+                try
+                {
+                    if (!(_fileSystem.Directory.EnumerateFiles(dir).Any()
+                          || _fileSystem.Directory.EnumerateDirectories(dir).Any()))
+                    {
+                        _fileSystem.Directory.Delete(dir);
+                    }
+                    else
+                    {
+                        break; // non-empty: a sibling recording/cover/m3u keeps this folder
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine(ex.Message);
+                    break;
+                }
+
+                dir = _fileSystem.Path.GetDirectoryName(dir);
             }
         }
 

@@ -195,6 +195,47 @@ namespace EspionSpotify.API
             }
         }
 
+        // Backfills a track's metadata (album, year, position, cover) by title/artist search, used
+        // when the playback lookup can't run: the watcher fetches metadata ~1s after a track starts,
+        // but if the user skips before that fetch completes the playback has already moved on and
+        // the lookup 404s, leaving "Untitled" (no album, no cover, no track number). A search by the
+        // track's own title+artist is playback-independent, so it still resolves the album.
+        public async Task<bool> BackfillTrackBySearchAsync(Track track)
+        {
+            if (string.IsNullOrWhiteSpace(track.Title)) return false;
+            try
+            {
+                await GetSpotifyWebAPI();
+                if (_api == null) return false;
+                var query = string.IsNullOrWhiteSpace(track.Artist)
+                    ? track.Title
+                    : $"{track.Artist} {track.Title}";
+                var search = await _api.SearchItemsAsync(query, SearchType.Track, 1, 0, "");
+                var hit = search?.Tracks?.Items?.FirstOrDefault();
+                if (hit == null) return false;
+                // Don't clobber a captured title/artist with a mismatched search hit.
+                var (titleParts, _) = SpotifyStatus.GetTitleTags(hit.Name, 2);
+                if (titleParts.FirstOrDefault() != track.Title) return false;
+                MapSpotifyTrackToTrack(track, hit);
+                if (hit.Album?.Id != null)
+                {
+                    var album = await GetCachedAlbumAsync(hit.Album.Id);
+                    if (album != null && !album.HasError())
+                    {
+                        MapSpotifyAlbumToTrack(track, album);
+                        if (track.Genres == null || track.Genres.Length == 0)
+                            track.Genres = await GetArtistGenresAsync(album.Artists?.FirstOrDefault()?.Id);
+                    }
+                }
+                await ITunesArtwork.ApplyHighResCoverAsync(track, Settings.Default.advanced_cover_art_size);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         // Shared enrichment: map the track + its album, fill genre from the artist, upgrade the cover.
         private async Task<Track> BuildTrackFromFullAsync(FullTrack full)
         {
