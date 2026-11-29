@@ -232,3 +232,4 @@ docs/*
 !docs/screenshots/
 !docs/logo-full.svg
 nuget.exe
+audiodiag/

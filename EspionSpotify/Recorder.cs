@@ -322,7 +322,7 @@ namespace EspionSpotify
                 updated = await UpdateMediaTagsFileBasedOnMediaFormat();
 
             // The embedded cover is refreshed by the re-tag above; also refresh the sidecar
-            // cover.jpg / Folder.jpg. overwrite: true so a skip-scrub brings existing folders up to
+            // cover.jpg. overwrite: true so a skip-scrub brings existing folders up to
             // the current art (e.g. a higher-res cover), not only backfilling missing ones.
             if (_userSettings.SaveCoverFile)
                 await EncodeService.SaveCoverFilesAsync(_fileSystem, _currentOutputFile, _track, overwrite: true);

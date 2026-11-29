@@ -289,14 +289,13 @@ namespace EspionSpotify
             }
         }
 
-        // Saves the album art next to the track, once per album folder. Writes both "cover.jpg"
-        // (the cross-player convention read by VLC, foobar, MusicBee, Kodi) and "Folder.jpg"
-        // (the name the Windows shell and Media Player look for; they ignore cover.jpg). Only when
-        // the track is grouped into a sub-folder (a shared cover at the output root would be
-        // meaningless). Shared by the encode path and the skip/re-tag path so a skip-scrub backfills
-        // covers onto existing folders too. Best-effort.
+        // Saves the album art next to the track, once per album folder. Writes "cover.jpg"
+        // (the cross-player convention read by VLC, foobar, MusicBee, Kodi, and the Windows shell
+        // since Win10 1703). Only when the track is grouped into a sub-folder (a shared cover at the
+        // output root would be meaningless). Shared by the encode path and the skip/re-tag path so a
+        // skip-scrub backfills covers onto existing folders too. Best-effort.
         // overwrite=false (fresh recordings): existing files are left alone, so a cover you dropped
-        // in yourself survives. overwrite=true (skip/re-tag scrub): refresh both to the current art.
+        // in yourself survives. overwrite=true (skip/re-tag scrub): refresh to the current art.
         public static Task SaveCoverFilesAsync(IFileSystem fileSystem, OutputFile outputFile,
             Track track, bool overwrite = false)
         {
@@ -307,8 +306,8 @@ namespace EspionSpotify
             return SaveCoverFilesToDirAsync(fileSystem, dir, track, overwrite);
         }
 
-        // Path-based variant: writes cover.jpg / Folder.jpg into a specific directory. Used by the
-        // direct library metadata sweep, which works from a file path rather than an OutputFile.
+        // Path-based variant: writes cover.jpg into a specific directory. Used by the direct
+        // library metadata sweep, which works from a file path rather than an OutputFile.
         public static async Task SaveCoverFilesToDirAsync(IFileSystem fileSystem, string dir,
             Track track, bool overwrite)
         {
@@ -317,17 +316,14 @@ namespace EspionSpotify
                 if (string.IsNullOrEmpty(dir)) return;
 
                 var coverPath = fileSystem.Path.Combine(dir, "cover.jpg");
-                var folderPath = fileSystem.Path.Combine(dir, "Folder.jpg");
                 var needCover = overwrite || !fileSystem.File.Exists(coverPath);
-                var needFolder = overwrite || !fileSystem.File.Exists(folderPath);
-                if (!needCover && !needFolder) return;
+                if (!needCover) return;
                 if (string.IsNullOrWhiteSpace(track.AlbumArtUrl)) return;
 
                 var bytes = track.AlbumArtImage ?? await MapperID3.GetAlbumCover(track.AlbumArtUrl).ConfigureAwait(false);
                 if (bytes == null || bytes.Length == 0) return;
 
-                if (needCover) SaveCoverBytes(fileSystem, coverPath, bytes);
-                if (needFolder) SaveCoverBytes(fileSystem, folderPath, bytes);
+                SaveCoverBytes(fileSystem, coverPath, bytes);
             }
             catch { /* best-effort; a missing cover file never fails a recording */ }
         }
