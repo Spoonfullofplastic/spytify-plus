@@ -49,7 +49,7 @@ namespace EspionSpotify.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("0")]
+        [global::System.Configuration.DefaultSettingValueAttribute("3")]
         public int settings_media_audio_format {
             get {
                 return ((int)(this["settings_media_audio_format"]));
@@ -73,7 +73,7 @@ namespace EspionSpotify.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
         public bool advanced_file_group_media_in_folders_enabled {
             get {
                 return ((bool)(this["advanced_file_group_media_in_folders_enabled"]));
@@ -109,7 +109,7 @@ namespace EspionSpotify.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
         public bool advanced_file_path_template_enabled {
             get {
                 return ((bool)(this["advanced_file_path_template_enabled"]));
@@ -121,7 +121,7 @@ namespace EspionSpotify.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("{albumartist}/{album} ({year})")]
+        [global::System.Configuration.DefaultSettingValueAttribute("{albumartist}/{album} ({year}) [FLAC]")]
         public string advanced_file_folder_template {
             get {
                 return ((string)(this["advanced_file_folder_template"]));
@@ -133,7 +133,7 @@ namespace EspionSpotify.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("{track2} {title}")]
+        [global::System.Configuration.DefaultSettingValueAttribute("{trackpad}. {title}")]
         public string advanced_file_name_template {
             get {
                 return ((string)(this["advanced_file_name_template"]));
@@ -169,7 +169,7 @@ namespace EspionSpotify.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
         public bool advanced_analyze_recordings_enabled {
             get {
                 return ((bool)(this["advanced_analyze_recordings_enabled"]));
@@ -193,7 +193,7 @@ namespace EspionSpotify.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
         public bool advanced_save_cover_file_enabled {
             get {
                 return ((bool)(this["advanced_save_cover_file_enabled"]));
@@ -505,7 +505,7 @@ namespace EspionSpotify.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
         public bool advanced_file_album_track_number_prefix_enabled {
             get {
                 return ((bool)(this["advanced_file_album_track_number_prefix_enabled"]));

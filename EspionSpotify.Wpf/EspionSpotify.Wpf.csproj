@@ -34,7 +34,32 @@
   <ItemGroup>
     <!-- DPAPI (ProtectedData) for at-rest encryption of the Spotify API secret -->
     <Reference Include="System.Security" />
+    <!-- The engine has a bare `netstandard` reference that the WPF markup-compiler
+         (MC1000) can't resolve on its own; reference the concrete 4.8 facade by path so
+         the MarkupCompiler process can locate it. -->
+    <Reference Include="netstandard">
+      <HintPath>$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8\Facades\netstandard.dll</HintPath>
+    </Reference>
   </ItemGroup>
+
+  <!-- Link against the engine that was already built by VS BuildTools MSBuild (the legacy
+       packages.config engine does not build cleanly under the .NET SDK). Copy its runtime
+       dependencies next to the final exe. -->
+  <PropertyGroup>
+    <EngineOut>$(MSBuildThisFileDirectory)..\EspionSpotify\bin\$(Configuration)\</EngineOut>
+    <CopyEngineDeps>true</CopyEngineDeps>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="EspionSpotify">
+      <HintPath>$(EngineOut)EspionSpotify.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <Target Name="CopyEngineDependencies" AfterTargets="Build">
+    <ItemGroup>
+      <_EngineDep Include="$(EngineOut)*.dll" Exclude="$(EngineOut)EspionSpotify.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_EngineDep)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
 
   <ItemGroup>
     <PackageReference Include="ModernWpfUI" Version="0.9.6" />
@@ -51,7 +76,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\EspionSpotify\EspionSpotify.csproj" />
+    <!-- (Engine is referenced by file above, not as a project, so the .NET SDK does not
+         try to rebuild the legacy packages.config engine.) -->
   </ItemGroup>
 
 </Project>

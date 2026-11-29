@@ -484,10 +484,8 @@
                     </Border>
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,4,0">
-                        <Button Click="CheckForUpdates_Click" Content="{l:Tr lblCheckForUpdates}"
-                                Height="30" Padding="12,0" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding AppVersionDisplay}" Foreground="#777777" FontSize="12"
-                                   VerticalAlignment="Center" Margin="12,0,0,0" />
+                                   VerticalAlignment="Center" />
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>

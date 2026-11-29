@@ -81,9 +81,6 @@ namespace EspionSpotify.Wpf
                     typeof(ModernWpf.Controls.NavigationView));
                 dpd?.AddValueChanged(Nav, (s2, e2) => UpdateLogo(Nav.IsPaneOpen));
                 UpdateLogo(Nav.IsPaneOpen);
-
-                // Quietly check GitHub for a newer release on startup; only prompts if one is found.
-                _ = EspionSpotify.GitHub.GetVersion();
             };
         }
 
@@ -1207,41 +1204,6 @@ namespace EspionSpotify.Wpf
             Volume = volume;
             _suppressVolumeApply = false;
         });
-
-        public bool AskUpdate(string title, string message)
-        {
-            return Dispatcher.Invoke(() => MessageBox.Show(this, message, title,
-                MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK);
-        }
-
-        // Manual "Check for updates" click. GetVersion(manual: true) prompts on its own when a newer
-        // release exists; here we only need to tell the user when they're already up to date or the
-        // check couldn't reach GitHub.
-        private async void CheckForUpdates_Click(object sender, RoutedEventArgs e)
-        {
-            var btn = sender as System.Windows.Controls.Button;
-            if (btn != null) btn.IsEnabled = false;
-            try
-            {
-                var result = await EspionSpotify.GitHub.GetVersion(manual: true);
-
-                if (result == EspionSpotify.UpdateCheckResult.UpToDate)
-                    MessageBox.Show(this,
-                        string.Format(Rm.GetString(TranslationKeys.msgUpToDateContent) ?? "You're on the latest version ({0}).", AppVersion),
-                        Rm.GetString(TranslationKeys.msgUpToDateTitle) ?? "Spytify+",
-                        MessageBoxButton.OK, MessageBoxImage.Information);
-                else if (result == EspionSpotify.UpdateCheckResult.Failed)
-                    MessageBox.Show(this,
-                        Rm.GetString(TranslationKeys.msgUpdateCheckFailedContent) ?? "Couldn't check for updates. Please try again later.",
-                        Rm.GetString(TranslationKeys.msgUpdateCheckFailedTitle) ?? "Spytify+",
-                        MessageBoxButton.OK, MessageBoxImage.Warning);
-                // UpdateAvailable: GetVersion already showed the update prompt.
-            }
-            finally
-            {
-                if (btn != null) btn.IsEnabled = true;
-            }
-        }
 
         #endregion IFrmEspionSpotify
 

@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Configuration;
 using System.Linq;
+using System.Text;
 using System.Windows.Forms;
 using EspionSpotify.Properties;
-using ExceptionReporting;
 
 namespace EspionSpotify
 {
@@ -12,101 +12,58 @@ namespace EspionSpotify
     // engine (Recorder, EncodeService) and wired up by the WPF App's exception handlers.
     internal static class Program
     {
-        // Creates the error message and displays it.
+        // Creates the error message and displays it. The remote exception-mailer service was
+        // removed so a crash never phones home: the report is shown locally and can be copied
+        // to the clipboard or posted to GitHub manually.
         internal static void ReportException(Exception ex)
         {
-            string template = null;
+            string details = null;
             try
             {
-                template = @"# {{App.Title}}
+                var settings = new StringBuilder();
+                foreach (SettingsProperty setting in Settings.Default.Properties)
+                {
+                    if (setting.Name == nameof(Settings.Default.app_console_logs)) continue;
 
-**Version**:     {{App.Version}}  
-**Region**:      {{App.Region}}  
-{{#if App.User}}
-**User**:        {{App.User}}  
-{{/if}}    
-**Date**: {{Error.Date}}  
-**Time**: {{Error.Time}}  
-{{#if Error.Explanation}}
-**User Explanation**: {{Error.Explanation}}  
-{{/if}}
+                    var isSecret = new[]
+                    {
+                        nameof(Settings.Default.app_spotify_api_client_id),
+                        nameof(Settings.Default.app_spotify_api_client_secret)
+                    }.Contains(setting.Name);
 
-**Error Message**: {{Error.Message}}
- 
-## Stack Traces
-```shell
-{{Error.FullStackTrace}} 
-```
+                    var value = Settings.Default[setting.Name].ToString();
+                    var secretValue = isSecret && !string.IsNullOrEmpty(value)
+                        ? value.Substring(0, Math.Min(value.Length, 4)).PadRight(28, '*')
+                        : value;
 
-## Logs
-```console
-{{Logs}}
-```
+                    settings.AppendLine($"{setting.Name}: {secretValue}");
+                }
 
-## Settings
-{{Settings}}
- 
-## Assembly References
-{{#App.AssemblyRefs}}
- - {{Name}}, Version={{Version}}  
-{{/App.AssemblyRefs}}
-
-## System Info  
-```console
-{{SystemInfo}}
-```
-".Replace("{{Logs}}", string.Join("\n", Settings.Default.app_console_logs.Split(';')))
-                    .Replace("{{Settings}}", GetSettings());
+                details =
+                    $"Version: {Application.ProductVersion}" + Environment.NewLine + Environment.NewLine +
+                    "Error message:" + Environment.NewLine +
+                    ex.Message + Environment.NewLine + Environment.NewLine +
+                    "Stack trace:" + Environment.NewLine +
+                    ex + Environment.NewLine + Environment.NewLine +
+                    "Console logs:" + Environment.NewLine +
+                    string.Join("\n", Settings.Default.app_console_logs.Split(';')) + Environment.NewLine +
+                    Environment.NewLine +
+                    "Settings:" + Environment.NewLine +
+                    settings;
             }
             catch
             {
                 // ignored
             }
 
-            var er = new ExceptionReporter
-            {
-                Config =
-                {
-                    AppName = Application.ProductName,
-                    CompanyName = Application.CompanyName,
-                    WebServiceUrl = "https://exception-mailer.herokuapp.com/send",
-                    TitleText = "Exception Report",
-                    TakeScreenshot = true,
-                    SendMethod = ReportSendMethod.WebService,
-                    TopMost = true,
-                    ShowFlatButtons = true,
-                    ShowLessDetailButton = true,
-                    ReportCustomTemplate = !string.IsNullOrWhiteSpace(template) ? template : null,
-                    ReportTemplateFormat = TemplateFormat.Markdown
-                }
-            };
-            er.Show(ex);
-        }
-
-        private static string GetSettings()
-        {
-            var result = "";
-            var settings = Settings.Default.Properties;
-
-            foreach (SettingsProperty setting in settings)
-            {
-                if (setting.Name == nameof(Settings.Default.app_console_logs)) continue;
-
-                var isSecret = new[]
-                {
-                    nameof(Settings.Default.app_spotify_api_client_id),
-                    nameof(Settings.Default.app_spotify_api_client_secret)
-                }.Contains(setting.Name);
-
-                var value = Settings.Default[setting.Name].ToString();
-                var secretValue = isSecret && !string.IsNullOrEmpty(value)
-                    ? value.Substring(0, Math.Min(value.Length, 4)).PadRight(28, '*')
-                    : value;
-
-                result += $"**{setting.Name}**: {secretValue} \n";
-            }
-
-            return result;
+            MessageBox.Show(
+                "An unexpected error occurred. You can copy the details below and report the " +
+                "problem to the project (it is never sent automatically)." + Environment.NewLine +
+                Environment.NewLine +
+                (details ?? ex.ToString()),
+                "Spytify+ - Exception Report",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
         }
     }
 }

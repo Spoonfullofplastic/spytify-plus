@@ -3,19 +3,19 @@
   <Profiles />
   <Settings>
     <Setting Name="settings_output_path" Type="System.String" Scope="User">
-      <Value Profile="(Default)" />
+      <Value Profile="(Default)"></Value>
     </Setting>
     <Setting Name="settings_media_bitrate_quality" Type="System.Int32" Scope="User">
       <Value Profile="(Default)">1</Value>
     </Setting>
     <Setting Name="settings_media_audio_format" Type="System.Int32" Scope="User">
-      <Value Profile="(Default)">0</Value>
+      <Value Profile="(Default)">3</Value>
     </Setting>
     <Setting Name="settings_media_minimum_recorded_length_in_seconds" Type="System.Int32" Scope="User">
       <Value Profile="(Default)">30</Value>
     </Setting>
     <Setting Name="advanced_file_group_media_in_folders_enabled" Type="System.Boolean" Scope="User">
-      <Value Profile="(Default)">False</Value>
+      <Value Profile="(Default)">True</Value>
     </Setting>
     <Setting Name="advanced_file_replace_space_by_underscore_enabled" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">False</Value>
@@ -24,13 +24,13 @@
       <Value Profile="(Default)">False</Value>
     </Setting>
     <Setting Name="advanced_file_path_template_enabled" Type="System.Boolean" Scope="User">
-      <Value Profile="(Default)">False</Value>
+      <Value Profile="(Default)">True</Value>
     </Setting>
     <Setting Name="advanced_file_folder_template" Type="System.String" Scope="User">
-      <Value Profile="(Default)">{albumartist}/{album} ({year})</Value>
+      <Value Profile="(Default)">{albumartist}/{album} ({year}) [FLAC]</Value>
     </Setting>
     <Setting Name="advanced_file_name_template" Type="System.String" Scope="User">
-      <Value Profile="(Default)">{track2} {title}</Value>
+      <Value Profile="(Default)">{trackpad}. {title}</Value>
     </Setting>
     <Setting Name="advanced_playlist_as_album_enabled" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">False</Value>
@@ -39,13 +39,13 @@
       <Value Profile="(Default)">False</Value>
     </Setting>
     <Setting Name="advanced_analyze_recordings_enabled" Type="System.Boolean" Scope="User">
-      <Value Profile="(Default)">False</Value>
+      <Value Profile="(Default)">True</Value>
     </Setting>
     <Setting Name="advanced_extended_tags_enabled" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">False</Value>
     </Setting>
     <Setting Name="advanced_save_cover_file_enabled" Type="System.Boolean" Scope="User">
-      <Value Profile="(Default)">False</Value>
+      <Value Profile="(Default)">True</Value>
     </Setting>
     <Setting Name="advanced_export_m3u_enabled" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">False</Value>
@@ -123,7 +123,7 @@
       <Value Profile="(Default)">False</Value>
     </Setting>
     <Setting Name="advanced_file_album_track_number_prefix_enabled" Type="System.Boolean" Scope="User">
-      <Value Profile="(Default)">False</Value>
+      <Value Profile="(Default)">True</Value>
     </Setting>
   </Settings>
 </SettingsFile>

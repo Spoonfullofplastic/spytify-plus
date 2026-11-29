@@ -1,0 +1,9 @@
+<Project>
+  <!-- Build convenience (this machine): the installed VS BuildTools does not register the
+       .NET 4.8 reference-assembly path, so bare framework references (System.Core,
+       System.Xml.Linq, System.Data.DataSetExtensions) fall back to the legacy v3.5 reference
+       folder and fail with CS0433. Point MSBuild at the 4.8 targeting pack instead. -->
+  <PropertyGroup>
+    <FrameworkPathOverride>$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8</FrameworkPathOverride>
+  </PropertyGroup>
+</Project>
